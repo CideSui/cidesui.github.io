@@ -1,0 +1,579 @@
+<!DOCTYPE html>
+<html lang="uk" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Сон і відновлення</title>
+<meta name="claude:search" content="A personal sleep and recovery dashboard built from smartwatch data. The first tab gives today's verdict, three rings, what to do today and a seven-day table; further tabs hold sleep, recovery and activity charts with 30-day and since-July views. Dark, calm, wearable-app style.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* A morning check: verdict first, evidence below. Night ground; status colours only for scores. Outfit for figures, Inter for text. */
+:root{color-scheme:dark;--bg:#07090b;--card:#121519;--ink:#eef0f2;--mute:#9aa4ae;--line:#1f242a;--grid:#1d2228;
+--rg:#2fd27f;--ry:#f4c542;--rr:#ff6b63;--good:#2fd27f;--warn:#f4c542;--bad:#ff6b63;
+--s1:#4a9bf5;--s2:#f08a4b;--s3:#1fb596;--st1:#8dc0ff;--st2:#3f86dd;--st3:#24466f;--bar:#6f8399;--tgt:rgba(47,210,127,.17);
+--g1:#2fd27f;--g2:#2fd27f;--r1:#ff6b63;--r2:#ff6b63;
+--c1:#3a4248;--c2:#2f9e7a;--c3:#6ff0c0;--z1:#7a4a30;--z2:#d9804f;--z3:#ffd2a6}
+:root[data-theme]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:1120px;margin:0 auto;padding:0 max(4vw,16px) 56px}
+.nav{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.nav div{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));max-width:560px;margin:0 auto;padding:0 8px}
+.nav a{font:600 15px/1 Inter,sans-serif;color:var(--mute);text-decoration:none;min-height:50px;display:flex;align-items:center;justify-content:center;border-bottom:2px solid transparent}
+.nav a[aria-current]{color:var(--ink);border-color:var(--ink)}
+a:focus-visible,button:focus-visible,summary:focus-visible{outline:2px solid var(--s1);outline-offset:2px;border-radius:6px}
+h1,h2,.n,.v{font-family:Outfit,Inter,sans-serif;font-weight:600}
+h1{font-size:clamp(30px,5vw,44px);line-height:1.08;margin:0;text-wrap:balance}
+h2{font-size:21px;line-height:1.2;margin:0}
+.when{color:var(--mute);font-size:15px;margin:0 0 6px}
+header{padding:26px 0 18px}header .sub{margin-top:10px;font-size:17px;color:#c3cad1}
+.sub{color:var(--mute);margin:6px 0 0;max-width:64ch;font-size:15px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;margin:0 0 14px}
+.rings{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding:16px 8px}
+.ring{text-align:center}.ring svg{width:min(132px,100%);display:block;margin:0 auto}.ring b{display:block;font-weight:600;font-size:15px;margin-top:4px}.ring span{font-size:13px;color:var(--mute)}
+.plan{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.plan .card{margin-bottom:14px}.plan .l{color:var(--mute);font-size:14px}.plan .v{font-size:clamp(21px,3.4vw,28px);line-height:1.15;margin:4px 0}.plan .s{color:var(--mute);font-size:14px;line-height:1.4}
+.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:start}
+@media(max-width:760px){.pair{grid-template-columns:minmax(0,1fr);gap:0}}
+.f{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr) 76px;gap:12px;align-items:center;margin-top:14px;font-size:15px}.f small{display:block;color:var(--mute);font-size:13px;line-height:1.3}.f .tk{height:8px;border-radius:9px;background:var(--grid);position:relative}.f .tk i{position:absolute;left:0;top:0;bottom:0;border-radius:9px}.f .tk u{position:absolute;left:50%;top:-4px;bottom:-4px;width:2px;background:var(--mute)}.f b{text-align:right;font-weight:600;white-space:nowrap}
+.wk{display:grid;grid-template-columns:64px repeat(7,minmax(0,1fr));gap:4px;margin-top:14px;text-align:center;font-size:14px;align-items:center;font-variant-numeric:tabular-nums}.wk .h{color:var(--mute);font-size:13px;line-height:1.25}.wk .rl{text-align:left;color:var(--mute);font-size:13px}.wk .c{padding:7px 0;border-radius:7px;background:var(--grid)}.wk .t{font-size:clamp(12px,3.1vw,14px)}.wk .ok{color:var(--rg);background:rgba(47,210,127,.12);font-weight:600}
+.kpi{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 10px;margin:6px 0 0}.kpi .n{font-size:36px;line-height:1.1}.kpi .u,.kpi .d{color:var(--mute);font-size:15px}.kpi .d{font-weight:600}.up{color:var(--rg)!important}.down{color:var(--rr)!important}
+.hd{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.seg{display:flex;flex:none;background:var(--grid);border-radius:10px;padding:3px}.seg button{font:600 13px/1 Inter,sans-serif;color:var(--mute);background:none;border:0;border-radius:8px;padding:0 12px;min-height:38px;cursor:pointer}.seg button[aria-pressed=true]{background:#343b43;color:var(--ink)}
+.fig{position:relative;min-height:230px;margin-top:12px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.legend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:var(--mute);margin-top:10px}.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}.legend i.ln{height:2px;width:14px;vertical-align:4px}
+details.card{padding:0!important}details.card>summary{list-style:none;cursor:pointer;padding:16px 18px;display:grid;grid-template-columns:minmax(0,1fr) 14px;gap:12px;align-items:center;min-height:56px}details.card>summary::-webkit-details-marker{display:none}details.card>summary:after{content:"";width:8px;height:8px;border-right:2px solid var(--mute);border-bottom:2px solid var(--mute);transform:rotate(45deg);margin-top:-4px}details.card[open]>summary:after{transform:rotate(-135deg);margin-top:4px}details.card>.in{padding:0 18px 18px}
+.grpt{color:var(--mute);font-size:15px;margin:26px 0 10px}
+.dr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;margin-top:16px}.dr h3{font:600 15px/1.2 Inter,sans-serif;color:var(--mute);margin:0 0 6px}.drr{display:grid;grid-template-columns:132px minmax(0,1fr) 78px;gap:10px;align-items:center;font-size:14px;margin:10px 0;line-height:1.3}.drr .ax{position:relative;height:14px}.drr .ax:before{content:"";position:absolute;left:50%;top:-3px;bottom:-3px;width:1px;background:var(--mute);opacity:.5}.drr .bb{position:absolute;top:2px;height:10px;border-radius:3px}.drr b{text-align:right;font-weight:600}.drr small{display:block;color:var(--mute);font-weight:400;font-size:13px}
+@media(max-width:760px){.dr{grid-template-columns:minmax(0,1fr)}}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin-top:14px}@media(max-width:760px){.two{grid-template-columns:minmax(0,1fr)}}
+.rows{display:grid;gap:8px;margin-top:10px}.row{display:grid;grid-template-columns:76px minmax(0,1fr) 104px;gap:10px;align-items:center;font-size:14px}.row .tr{height:14px;background:var(--grid);border-radius:4px;overflow:hidden}.row .fl{height:100%;border-radius:3px}.row .v{font-family:inherit;font-weight:400;text-align:right;white-space:nowrap}.row small{color:var(--mute);font-size:13px}.dot{height:4px;border-radius:4px;background:var(--grid);position:relative}.dot i{position:absolute;top:-5px;width:14px;height:14px;margin-left:-7px;border-radius:50%;background:var(--z2)}
+.hm{display:grid;gap:2px;margin-top:12px}.hm .r{display:grid;grid-template-columns:46px repeat(24,minmax(0,1fr));gap:2px;align-items:center;font-size:12px;color:var(--mute)}.hm .c{height:14px;border-radius:3px}
+.grp{display:grid;grid-template-columns:120px minmax(0,1fr) 54px;gap:14px;align-items:center;margin:14px 0;font-size:15px;line-height:1.3}.grp .tk{height:4px;border-radius:9px;background:var(--grid);position:relative}.grp .tk div{top:-8px!important}.grp b{text-align:right}
+.mv{display:grid;grid-template-columns:minmax(0,1fr) 84px 84px;margin-top:12px;font-size:15px;line-height:1.3}.mv>*{padding:11px 0;border-top:1px solid var(--line);display:flex;flex-direction:column;justify-content:center}.mv .h{border:0;padding:0 0 6px;color:var(--mute);font-size:13px}.mv .r{text-align:right;font-weight:600}.mv small{color:var(--mute);font-size:13px;font-weight:400}
+.wk.mo{grid-template-columns:76px repeat(var(--k),minmax(0,1fr))}.seg.wide{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}.seg.wide button{padding:0 4px}
+table{width:100%;border-collapse:collapse;font-size:15px;margin-top:10px}th,td{padding:8px 2px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}th:first-child,td:first-child{text-align:left}th{color:var(--mute);font-weight:500;font-size:13px}
+.method p{color:var(--mute);font-size:15px;max-width:70ch}.method b{color:var(--ink)}
+#tip{position:fixed;pointer-events:none;background:var(--ink);color:var(--bg);font-size:14px;line-height:1.4;padding:8px 10px;border-radius:8px;opacity:0;transition:opacity .12s;z-index:9;max-width:240px}
+@media(max-width:600px){.wk{grid-template-columns:52px repeat(7,minmax(0,1fr));gap:3px}.wk .rl,.wk .t{font-size:12px;letter-spacing:-.02em}.wk .ok{font-weight:500}.card{padding:16px 14px}details.card>summary{padding:16px 14px}details.card>.in{padding:0 14px 16px}}
+.f+.sub{margin-top:14px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+
+</style>
+</head>
+<body>
+<nav class="nav"><div><a href="#today">Today</a><a href="#sleep">Sleep</a><a href="#recovery">Recovery</a><a href="#activity">Activity</a></div></nav>
+<main class="wrap">
+<div id="v-today">
+<header><p class="when" id="when"></p><h1 id="title"></h1><p class="sub" id="reason"></p></header>
+<div class="card rings" id="rings"></div>
+<div class="plan" id="plan"></div>
+<div class="pair"><div class="card" id="why"></div><div class="card" id="whyS"></div></div>
+<div class="card"><h2>This week</h2><p class="sub" id="lede"></p><div class="wk" id="week"></div><p class="sub" id="weekNote"></p></div>
+</div>
+<div id="v-sleep" hidden>
+<header><h1 id="slT"></h1><p class="sub" id="slS"></p></header>
+<div class="card"><div class="hd"><h2>Sleep schedule</h2><div class="seg" data-for="sched"><button aria-pressed="true" data-r="30">30 днів</button><button aria-pressed="false" data-r="0">З липня</button></div></div><p class="sub" id="schedNote"></p><div class="fig" id="sched" style="min-height:320px"><svg></svg></div><div class="legend"><span><i style="background:var(--bar)"></i>Ніч</span><span><i style="background:var(--tgt)"></i>Ціль: засинання 23:15–00:30, підйом 08:15–08:45</span></div></div>
+<div class="pair"><div class="card"><h2>Sleep stages</h2><p class="sub" id="stNote"></p><div class="fig" id="stages" style="min-height:230px"><svg></svg></div><div class="legend"><span><i style="background:var(--st1)"></i>Глибокий</span><span><i style="background:var(--st2)"></i>REM</span><span><i style="background:var(--st3)"></i>Легкий</span></div></div>
+<div class="card"><h2>Sleep debt</h2><div class="kpi" id="debtNow"></div><p class="sub" id="debtNote"></p><div class="fig" id="debt" style="min-height:208px"><svg></svg></div></div></div>
+<div class="card"><h2>Wake time sets bedtime</h2><p class="sub" id="wbNote"></p><div id="wbRows"></div></div>
+<details class="card"><summary><div><h2>Усі ночі точками</h2></div></summary><div class="in"><p style="margin:0;font-weight:600">Підйом → наступний відбій</p><div class="fig" id="wakebed" style="min-height:290px"><svg></svg></div><p style="margin:18px 0 0;font-weight:600">Відбій → підйом</p><p class="sub" id="bwNote"></p><div class="fig" id="bedwake" style="min-height:290px"><svg></svg></div><div class="legend"><span><i style="background:var(--mute)"></i>Ніч</span><span><i style="background:var(--s1)"></i>Останні 7</span><span><i class="ln" style="background:var(--s2)"></i>Середня тенденція</span></div></div></details>
+<details class="card"><summary><div><h2>Zepp Sleep score</h2><p class="sub">Оцінка самого Zepp, для звірки з моєю.</p></div></summary><div class="in"><div class="fig" id="score" style="min-height:210px"><svg></svg></div></div></details>
+</div>
+<div id="v-recovery" hidden>
+<header><h1 id="rcT"></h1><p class="sub" id="rcS"></p></header>
+<div class="card"><div class="hd"><h2>Recovery</h2><div class="seg" data-for="rsFig"><button aria-pressed="true" data-r="30">30 днів</button><button aria-pressed="false" data-r="0">З липня</button></div></div><div class="kpi" id="rsKpi"></div><div class="fig" id="rsFig" style="min-height:230px"><svg></svg></div><p class="sub" id="rsNote"></p></div>
+<div class="pair"><div class="card"><div class="hd"><h2>HRV</h2><div class="seg" data-for="hrv"><button aria-pressed="true" data-r="30">30 днів</button><button aria-pressed="false" data-r="0">З липня</button></div></div><div class="kpi" id="hrvKpi"></div><div class="fig" id="hrv" style="min-height:220px"><svg></svg></div><p class="sub">Вище — краще. Сіра смуга — звичний діапазон.</p></div>
+<div class="card"><div class="hd"><h2>Resting HR</h2><div class="seg" data-for="rhr"><button aria-pressed="true" data-r="30">30 днів</button><button aria-pressed="false" data-r="0">З липня</button></div></div><div class="kpi" id="rhrKpi"></div><div class="fig" id="rhr" style="min-height:220px"><svg></svg></div><p class="sub">Нижче — краще. Сіра смуга — звичний діапазон.</p></div></div>
+<div class="card"><h2>What moves your HRV</h2><p class="sub" id="drNote"></p><div class="mv" id="drv"></div><p class="sub" id="drFoot"></p></div>
+<div class="card"><h2>Month by month</h2><p class="sub" id="mmNote"></p><div class="wk mo" id="mm"></div></div>
+<details class="card"><summary><div><h2>Stress</h2><p class="sub" id="acStNote"></p></div></summary><div class="in"><div class="kpi" id="acStKpi"></div><div class="hd" style="justify-content:flex-end"><div class="seg" data-for="acSt"><button aria-pressed="true" data-r="30">30 днів</button><button aria-pressed="false" data-r="0">З липня</button></div></div><div class="fig" id="acSt" style="min-height:190px"><svg></svg></div></div></details>
+</div>
+<div id="v-activity" hidden>
+<header><h1 id="acT"></h1><p class="sub" id="acS"></p></header>
+<div class="card"><div class="seg wide" id="mvTab"><button aria-pressed="true" data-t="0">Калорії</button><button aria-pressed="false" data-t="1">Навантаження</button><button aria-pressed="false" data-t="2">Кроки</button></div><div data-p="0"><div class="kpi" id="acCalKpi"></div><div class="fig" id="acCal" style="min-height:240px"><svg></svg></div><p class="sub" id="acCalNote"></p></div><div data-p="1" hidden><div class="kpi" id="ldTrimpKpi"></div><div class="fig" id="ldTrimp" style="min-height:240px"><svg></svg></div><p class="sub">Що довше й що вищий пульс, то більше балів.</p></div><div data-p="2" hidden><div class="kpi" id="ldStepsKpi"></div><div class="fig" id="ldSteps" style="min-height:240px"><svg></svg></div></div><div class="hd" style="justify-content:flex-end;margin-top:12px"><div class="seg" data-for="acCal ldTrimp ldSteps"><button aria-pressed="true" data-r="30">30 днів</button><button aria-pressed="false" data-r="0">З липня</button></div></div></div>
+<div class="card"><h2>Move more, sleep earlier</h2><p class="sub" id="acMoveNote"></p><div id="acMove"></div></div>
+<div class="card"><h2>Weekly rhythm</h2><p class="sub" id="acRhyNote"></p><div class="hm" id="acRhy"></div></div>
+<details class="card"><summary><div><h2>Weekly PAI</h2><p class="sub" id="acPaiNote"></p></div></summary><div class="in"><div class="kpi" id="acPaiKpi"></div><div class="fig" id="acPai" style="min-height:210px"><svg></svg></div></div></details>
+</div>
+<details class="card"><summary><div><h2>Як рахуються показники</h2></div></summary><div class="in"><div class="method">      <p><b>Recovery</b> (як у WHOOP: HRV важить найбільше, пульс і сон — менше): 60% HRV + 20% пульс спокою + 20% Sleep Performance. HRV і пульс порівнюю з твоєю нормою за попередні 30 ночей (медіана й розкид, стійкі до дивних ночей; HRV у логарифмі). Бал частини — яку частку твоїх звичних ночей ти сьогодні «переміг»: як у нормі — 50, краще за 84% ночей — 84. Зелене 67+, жовте 34–66, червоне до 33 — як у WHOOP. Для Sleep межі 85 і 70, для регулярності 80 і 60 (так їх оцінює WHOOP).</p>
+      <p><b>Consistency</b> (кільце) — за 14 ночей: середній збіг кожної пари ночей (спільний час сну / загальний). Одна погана ніч зачіпає лише 13 із 91 пари, тож оцінка змінюється на кілька пунктів, а не обвалюється. <b>Збіг з 23:50–08:30</b> — середній збіг кожної ночі з цільовим вікном 23:50–08:30. Межі як у WHOOP: 80+ добре, 60–79 середньо.</p>
+      <p><b>Sleep Performance</b> (як новий сон у WHOOP: тривалість проти потреби, регулярність, стрес у сні): 55% достатність + 30% регулярність + 15% спокій. <b>Потреба</b> — 8 год + до 45 хв після важкого дня (за навантаженням) + чверть боргу сну за 7 днів (до 1 год). <b>Достатність</b> — проспане від потреби, до 100. <b>Регулярність</b> — наскільки вікно сну збігається з кожною з 4 попередніх ночей (спільний час / загальний), у середньому. <b>Спокій</b> — 100 мінус подвоєна частка хвилин сну з пульсом на 10+ вище твоєї нічної норми. Ефективність сну (час у ліжку) не рахую: годинник не знає, коли ти ліг, лише коли заснув.</p>
+<p><b>Борг сну</b>: скільки сну бракує або є із запасом до 8 годин на ніч за останні 7 днів. Якщо якоїсь ночі немає в даних, беру середнє за наявні ночі й множу на 7.</p>
+<p><b>Кольори на графіках HRV і пульсу</b>: сіра смуга — твій звичний діапазон (середнє ± 1 стандартне відхилення). Точка зелена, якщо ніч краща за нього, червона — якщо гірша.</p>
+      <p><b>Серія</b>: дні поспіль, коли підйом був у цілі 08:15–08:45. День без даних серію не обриває.</p>
+      <p>Джерело: хмара Zepp напряму, щодня об 11:00 через скрипт на ноутбуці (сон з фазами, оцінка, нічні HRV і пульс, Readiness). Дні, яких у хмарі ще немає, — з разових експортів Zepp; там, де є обидва, вони збігаються з точністю до хвилини. Ночі в поїздках на захід (Алгарве, 11–19 жовтня) — за місцевим часом. Zepp Readiness і Zepp Sleep score під кільцями — для звірки, формули Zepp закриті. Це не медичні показники.</p>
+<p><b>План на день</b>: рух — за сьогоднішнім Recovery і тим, скільки ти зазвичай спалюєш (третини твоїх днів); відбій — підйом о 08:30 мінус потреба у сні (8 год + чверть боргу), але в межах цілі 23:15–00:30. Це орієнтир, а не медична порада.</p>
+<p><b>Навантаження (TRIMP)</b>: хвилинний пульс цілодобово; дні, де менше 18 годин замірів, пропущені. Максимальний пульс 186 (208 − 0,7 × вік), спокою — 53. Зони за резервом пульсу: легка 30–50% (≈93–119 уд/хв), помірна 50–70% (≈119–146), інтенсивна від 70%. Кожна хвилина важить тим більше, чим вищий пульс. Пульс на зап'ясті під час руху неточний, тож це оцінка.</p>
+<p><b>Тижневі стовпчики</b> у режимі «З липня» — середнє за 7 днів; тиждень, де менше 4 днів даних, пропущений.</p></div></div></details>
+</main>
+<div id="tip"></div>
+<script>
+(async () => {
+let N;
+try { N = await (await fetch('nights.json', { cache: 'no-store' })).json(); }
+catch (e) { document.getElementById('title').textContent = 'Не вдалося завантажити дані'; return; }
+const LDS = {};
+try { (await (await fetch('load.json', { cache: 'no-store' })).json()).forEach(x => LDS[x.d] = x); } catch (e) {}
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const tip = document.getElementById('tip');
+const showTip = (e, html) => { tip.innerHTML = html; tip.style.opacity = 1; const x = Math.min(e.clientX + 14, innerWidth - 250); tip.style.left = x + 'px'; tip.style.top = (e.clientY + 14) + 'px'; };
+const hideTip = () => tip.style.opacity = 0;
+const hm = m => { const t = (m + 18 * 60) % 1440; return String(Math.floor(t / 60)).padStart(2, '0') + ':' + String(t % 60).padStart(2, '0'); };
+const dur = m => Math.floor(m / 60) + ' год ' + String(m % 60).padStart(2, '0') + ' хв';
+const MON = ['січ', 'лют', 'бер', 'кві', 'тра', 'чер', 'лип', 'сер', 'вер', 'жов', 'лис', 'гру'];
+const MONF = ['Січень','Лютий','Березень','Квітень','Травень','Червень','Липень','Серпень','Вересень','Жовтень','Листопад','Грудень'];
+// today's date in the headers (real date, plus the night the data ends with if it is older)
+{ const now = new Date(), WD = ['неділя','понеділок','вівторок','середа','четвер','пʼятниця','субота'], MG = ['січня','лютого','березня','квітня','травня','червня','липня','серпня','вересня','жовтня','листопада','грудня'];
+  const f = d => `${WD[d.getDay()]}, ${d.getDate()} ${MG[d.getMonth()]}`;
+  window.__when = (last) => { const iso = now.toLocaleDateString('sv-SE'); return f(now) + (last && last !== iso ? ` · дані до ${+last.slice(8)} ${MG[+last.slice(5, 7) - 1]}` : ''); }; }
+const dd = d => { const [y, m, dy] = d.split('-').map(Number); return dy + ' ' + MON[m - 1]; };
+const mean = a => a.reduce((s, x) => s + x, 0) / a.length;
+const sd = a => { const m = mean(a); return Math.sqrt(a.reduce((s, x) => s + (x - m) ** 2, 0) / (a.length - 1)); };
+const median = a => { const b = [...a].sort((x, y) => x - y), k = b.length >> 1; return b.length % 2 ? b[k] : (b[k - 1] + b[k]) / 2; };
+const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+// good/bad zones: muted green above the norm, muted red below; stronger every step
+const Z = { '2': 'var(--g2)', '1': 'var(--g1)', '0': 'var(--mute)', '-1': 'var(--r1)', '-2': 'var(--r2)' };
+const zone = (v, m, s, hiGood) => { const z = (v - m) / s * (hiGood ? 1 : -1); return z >= 2 ? 2 : z >= 1 ? 1 : z <= -2 ? -2 : z <= -1 ? -1 : 0; };
+const bandsSvg = (m, s, hiGood, y, x0, x1, lo, hi) => [[1, 2, 1], [2, 9, 2], [-2, -1, -1], [-9, -2, -2]].map(([a, b, l]) => {
+  const v1 = m + a * s * (hiGood ? 1 : -1), v2 = m + b * s * (hiGood ? 1 : -1), top = Math.min(hi, Math.max(v1, v2)), bot = Math.max(lo, Math.min(v1, v2));
+  return top <= bot ? '' : `<rect x="${x0}" width="${x1 - x0}" y="${y(top)}" height="${y(bot) - y(top)}" fill="${Z[l]}" opacity="${Math.abs(l) === 1 ? .12 : .2}"/>`; }).join('');
+const addDay = (d, k) => { const t = new Date(d + 'T00:00:00Z'); t.setUTCDate(t.getUTCDate() + k); return t.toISOString().slice(0, 10); };
+
+// WHOOP-style scores. WHOOP publishes the inputs, not the weights; the weights below are ours.
+// Normal CDF (Abramowitz & Stegun 7.1.26): turns a z-score into "share of your own nights you beat".
+const Phi = z => { const x = Math.abs(z) / Math.SQRT2, k = 1 / (1 + 0.3275911 * x); const erf = 1 - ((((1.061405429 * k - 1.453152027) * k + 1.421413741) * k - 0.284496736) * k + 0.254829592) * k * Math.exp(-x * x); return z >= 0 ? (1 + erf) / 2 : (1 - erf) / 2; };
+// Robust baseline: median and MAD, so one odd night cannot move it much.
+const robust = (v, floor) => { const m = median(v); return [m, Math.max(floor, 1.4826 * median(v.map(x => Math.abs(x - m))))]; };
+const gap = (a, b) => Math.round((new Date(a) - new Date(b)) / 864e5);
+const jac = (n, p) => { const ov = Math.max(0, Math.min(n.w, p.w) - Math.max(n.b, p.b)), un = Math.max(n.w, p.w) - Math.min(n.b, p.b); return un > 0 ? ov / un : 0; };
+N.forEach((n, i) => {
+  // Sleep need = 8 h + extra after a heavy day + a quarter of the 7-day sleep debt (max +1 h)
+  const tr = LDS[addDay(n.d, -1)]?.tr;
+  n.needT = Math.round(Math.min(45, 0.25 * Math.max(0, (tr ?? 0) - 60)));
+  const p7 = N.slice(Math.max(0, i - 7), i).filter(p => gap(n.d, p.d) <= 7);
+  n.needD = Math.round(Math.min(60, 0.25 * Math.max(0, p7.reduce((s, p) => s + 480 - p.a, 0))));
+  n.need = 480 + n.needT + n.needD;
+  n.suf = Math.min(100, Math.round(100 * n.a / n.need));
+  // Consistency: overlap of last night's sleep window with each of the previous 4 nights (overlap / union)
+  const p4 = N.slice(Math.max(0, i - 4), i).filter(p => gap(n.d, p.d) <= 4);
+  n.cons = p4.length >= 2 ? Math.round(100 * mean(p4.map(p => jac(n, p)))) : null;
+  // Sleep stress: share of asleep minutes with heart rate 10+ above your sleeping baseline
+  n.calm = n.ss != null ? Math.round(clamp(100 - 2 * n.ss, 0, 100)) : null;
+  const parts = [[n.suf, .55], [n.cons, .30], [n.calm, .15]].filter(x => x[0] != null);
+  n.sp = Math.round(parts.reduce((s, x) => s + x[0] * x[1], 0) / parts.reduce((s, x) => s + x[1], 0));
+  // Recovery: HRV dominates (as WHOOP says), then resting HR and Sleep Performance
+  const ph = N.slice(Math.max(0, i - 30), i).filter(p => p.hrv != null && p.rhr != null);
+  if (ph.length < 14 || n.hrv == null || n.rhr == null) return;
+  const [mh, sh] = robust(ph.map(p => Math.log(p.hrv)), 0.05), [mr, sr] = robust(ph.map(p => p.rhr), 1.5);
+  n.recH = Math.round(100 * Phi((Math.log(n.hrv) - mh) / sh));
+  n.recR = Math.round(100 * Phi(-(n.rhr - mr) / sr));
+  n.hrvBase = Math.round(Math.exp(mh)); n.rhrBase = Math.round(mr);
+  n.rec = Math.round(0.6 * n.recH + 0.2 * n.recR + 0.2 * n.sp);
+});
+// 14-night Consistency: average overlap of every pair of nights in the last 14 days (one bad night
+// touches 13 of 91 pairs, so it moves the score a little, not the whole picture), and On target:
+// average overlap of each night with the target window 23:50–08:30 (middle of both target windows).
+const TGT = { b: 350, w: 870 };
+N.forEach((n, i) => {
+  const w = N.slice(Math.max(0, i - 13), i + 1).filter(p => gap(n.d, p.d) <= 13);
+  if (w.length < 7) return;
+  let s = 0, c = 0; for (let a = 0; a < w.length; a++) for (let b = a + 1; b < w.length; b++) { s += jac(w[a], w[b]); c++; }
+  n.cons14 = Math.round(100 * s / c);
+  n.tgt14 = Math.round(100 * mean(w.map(p => jac(p, TGT))));
+});
+window.__N = N;
+const today = N[N.length - 1];
+document.querySelectorAll('#when, .when.wd').forEach(e => e.textContent = window.__when(today.d));
+// when GitHub last got data from Zepp, so a stalled update is visible at once
+try { const u = new Date((await (await fetch('updated.json', { cache: 'no-store' })).json()).at), late = Date.now() - u > 20 * 36e5;
+  document.getElementById('when').textContent += ` · оновлено ${u.toLocaleString('uk-UA', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}${late ? ' — дані застаріли' : ''}`; } catch (e) {}
+const last7 = N.slice(-7);
+// thresholds as WHOOP shows them: Recovery 67/34, Sleep Performance 85/70, Consistency 80/60
+const band = (v, hi = 67, lo = 34) => v >= hi ? ['good', 'Добре'] : v >= lo ? ['warn', 'Середньо'] : ['bad', 'Низько'];
+
+const MONS = m => MON[m - 1], prev = N[N.length - 2], isoNow = new Date().toLocaleDateString('sv-SE'), fresh = today.d === isoNow;
+const $ = id => document.getElementById(id), clr = (v, hi, lo) => v >= hi ? 'var(--rg)' : v >= lo ? 'var(--ry)' : 'var(--rr)';
+const durS = m => m >= 60 ? Math.floor(m / 60) + '\u00a0год' + (m % 60 ? ' ' + String(m % 60).padStart(2, '0') + '\u00a0хв' : '') : m + '\u00a0хв';
+const RB = today.rec == null ? null : today.rec >= 67 ? 2 : today.rec >= 45 ? 1 : today.rec >= 34 ? 0 : -1;
+$('title').textContent = !fresh ? 'Даних за сьогодні ще немає' : RB == null ? 'Замало даних для Recovery' : ['Сьогодні бережи сили', 'Сьогодні краще легкий день', 'Звичайний день, без рекордів', 'Сьогодні можна навантажитись'][RB + 1];
+{ const cmp = (v, b, u) => v === b ? 'як завжди' : (v > b ? 'вище' : 'нижче') + ` норми ${b}`, p = [];
+  if (today.hrvBase) p.push(`HRV ${today.hrv} — ${cmp(today.hrv, today.hrvBase)}, пульс спокою ${today.rhr} — ${cmp(today.rhr, today.rhrBase)}.`);
+  const off = today.w < 855 ? `на ${durS(855 - today.w)} раніше цілі` : today.w > 885 ? `на ${durS(today.w - 885)} пізніше цілі` : 'у цілі';
+  p.push(`Спав ${durS(today.a)}, встав о ${hm(today.w)} — ${off}.`);
+  $('reason').textContent = (fresh ? '' : `Остання ніч — ${dd(today.d)}. `) + p.join(' '); }
+const ring = (v, name, hi, lo, pv) => { const r = 52, c = 2 * Math.PI * r; if (v == null) return `<div class="ring"><b>${name}</b><span>немає даних</span></div>`; const k = clr(v, hi, lo), dl = pv == null ? null : v - pv;
+  return `<div class="ring"><svg viewBox="0 0 130 130" role="img" aria-label="${name}: ${v} зі 100"><circle cx="65" cy="65" r="${r}" fill="none" stroke="var(--grid)" stroke-width="12"/><circle cx="65" cy="65" r="${r}" fill="none" stroke="${k}" stroke-width="12" stroke-linecap="round" stroke-dasharray="${c * v / 100} ${c}" transform="rotate(-90 65 65)"/><text x="65" y="79" text-anchor="middle" font-family="Outfit, Inter, sans-serif" font-weight="600" font-size="42" fill="var(--ink)">${v}</text></svg><b>${name}</b><span>${dl == null ? '' : dl === 0 ? 'як учора' : (dl > 0 ? '▲ ' : '▼ ') + Math.abs(dl) }</span></div>`; };
+$('rings').innerHTML = ring(today.rec, 'Recovery', 67, 34, prev?.rec) + ring(today.sp, 'Sleep', 85, 70, prev?.sp) + ring(today.cons14, 'Consistency', 80, 60, prev?.cons14);
+{ const F = (name, sub, v, val, hi, lo, mid) => v == null ? '' : `<div class="f"><span>${name}<small>${sub}</small></span><div class="tk"><i style="width:${clamp(v, 3, 100)}%;background:${clr(v, hi, lo)}"></i>${mid ? '<u></u>' : ''}</div><b>${val}</b></div>`;
+  $('why').innerHTML = `<h2>Чому Recovery ${today.rec ?? '–'}</h2>` + F('HRV', `норма ${today.hrvBase} мс`, today.recH, today.hrv + ' мс', 67, 34, 1) + F('Пульс спокою', `норма ${today.rhrBase}`, today.recR, today.rhr, 67, 34, 1) + F('Сон', 'оцінка Sleep', today.sp, today.sp, 85, 70) + `<p class="sub">Риска посередині — твоя звична ніч. HRV важить 60%, решта по 20%.</p>`;
+  $('whyS').innerHTML = `<h2>Чому Sleep ${today.sp}</h2>` + F('Тривалість', `потреба ${durS(today.need)}`, today.suf, hmD(today.a), 85, 70) + F('Регулярність', 'збіг із 4 попередніми', today.cons, (today.cons ?? '–') + '%', 80, 60) + F('Спокій', 'без підвищеного пульсу', today.calm, today.ss == null ? '–' : (100 - today.ss).toFixed(0) + '%', 85, 70) + `<p class="sub">${today.sc != null ? `Zepp дав цій ночі ${today.sc}, Readiness — ${today.rd ?? '–'}.` : ''}</p>`; }
+function hmD(m) { return Math.floor(m / 60) + ':' + String(m % 60).padStart(2, '0'); }
+
+// months
+const byM = {};
+N.forEach(n => (byM[n.d.slice(0, 7)] ||= []).push(n));
+const mKeys = Object.keys(byM);
+const mStats = mKeys.map(k => { const a = byM[k]; return { k, n: a.length, b: median(a.map(x => x.b)), w: median(a.map(x => x.w)), a: median(a.map(x => x.a)), late: Math.round(100 * a.filter(x => x.b >= 7 * 60).length / a.length) }; });
+const sep = mStats.find(m => m.k.endsWith('-09')), nov = mStats.find(m => m.k.endsWith('-11'));
+{
+  // candidates: [priority, text]; the highest priority wins, ties rotate by date so the line changes daily
+  const C = [], n = today, prevN = N.slice(0, -1), R = N.filter(x => x.rec != null);
+  const since = (k, better) => { let c = 0; for (let i = N.length - 2; i >= 0; i--) { const v = N[i][k]; if (v == null) continue; if (better(v, n[k])) break; c++; } return c; };
+  const plural = (v, one, few, many) => { const m10 = v % 10, m100 = v % 100; return m10 === 1 && m100 !== 11 ? one : m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14) ? few : many; };
+  const nights = v => `${v} ${plural(v, 'ніч', 'ночі', 'ночей')}`;
+  if (n.rec != null) { const c = since('rec', (v, x) => v >= x); if (c >= 14) C.push([9, `Recovery ${n.rec}% — найкращий за ${nights(c)}. Ось так виглядає хороша ніч.`]); }
+  if (n.hrv != null) { const c = since('hrv', (v, x) => v >= x); if (c >= 10) C.push([8, `HRV ${n.hrv} мс — найвищий за ${nights(c)}.`]); }
+  if (n.rhr != null) { const c = since('rhr', (v, x) => v <= x); if (c >= 10) C.push([8, `Пульс спокою ${n.rhr} — найнижчий за ${nights(c)}.`]); }
+  { const c = since('b', (v, x) => v <= x); if (c >= 7 && n.b <= 420) C.push([7, `Заснув о ${hm(n.b)} — найраніше за ${nights(c)}.`]); }
+  { let s = 0; for (let i = N.length - 1; i >= 0 && N[i].a >= 480; i--) s++; if (s >= 3) C.push([6, `${s} ${plural(s, 'ніч', 'ночі', 'ночей')} поспіль по 8+ годин сну.`]); }
+  { let s = 0; for (let i = N.length - 1; i >= 0 && N[i].w >= 855 && N[i].w <= 885; i--) s++; if (s >= 2) C.push([8, `Серія: ${s} ${plural(s, 'ранок', 'ранки', 'ранків')} поспіль підйом у цілі 08:15–08:45.`]); }
+  { const w = N.slice(-7).filter(x => x.rec != null), p = N.slice(-14, -7).filter(x => x.rec != null);
+    if (w.length >= 4 && p.length >= 4) { const d = Math.round(mean(w.map(x => x.rec)) - mean(p.map(x => x.rec))); if (d >= 8) C.push([5, `Recovery за тиждень у середньому на ${d} ${plural(d, 'пункт', 'пункти', 'пунктів')} вищий, ніж тижнем раніше.`]); if (d <= -8) C.push([4, `Recovery за тиждень на ${-d} ${plural(-d, 'пункт', 'пункти', 'пунктів')} нижчий, ніж тижнем раніше — час на легші дні й ранній відбій.`]); } }
+  { const g = N.slice(-7).filter(x => x.rec != null && x.rec >= 67).length; if (g >= 3) C.push([5, `${g} зелених Recovery за останні 7 ночей.`]); }
+  if (n.recH != null && n.recH < 20) C.push([4, `HRV ${n.hrv} мс — помітно нижче твоєї норми ${n.hrvBase}. Сьогодні краще без важкого навантаження.`]);
+  if (n.cons != null) { const c = since('cons', (v, x) => v >= x); if (c >= 10) C.push([6, `Найрегулярніша ніч за ${nights(c)}: регулярність ${n.cons}.`]); }
+  { const e = N.slice(-30), late = e.filter(x => x.b >= 480).length; C.push([1, `За 30 ночей ${late} ${plural(late, 'почалася', 'почалися', 'почалися')} після 02:00. Кожна година раніше — це підйом на ~40 хв раніше.`]); }
+  C.push([0, `${N.length} ночей з ${dd(N[0].d)}: медіана сну ${dur(Math.round(median(N.map(x => x.a))))}.`]);
+  const top = Math.max(...C.map(c => c[0])), best = C.filter(c => c[0] === top), day = Math.floor(new Date(n.d) / 864e5);
+  document.getElementById('lede').textContent = best[day % best.length][1];
+}
+
+// generic axes helpers
+const Y = (v, lo, hi, H, t, b) => t + (H - t - b) * (v - lo) / (hi - lo);
+// month axis: short names centred on the visible part of each month, ticks at month starts
+const monthAxis = (X, L, Rx, H, B, d0, d1) => {
+  let g = '', [y, m] = d0.slice(0, 7).split('-').map(Number);
+  while (`${y}-${String(m).padStart(2, '0')}` <= d1.slice(0, 7)) {
+    const k = `${y}-${String(m).padStart(2, '0')}`, end = new Date(Date.UTC(y, m, 0)).toISOString().slice(0, 10);
+    const xs = X(k + '-01'), xa = Math.max(L, xs), xb = Math.min(Rx, X(end)), nm = MON[m - 1];
+    if (xb - xa >= nm.length * 6.6 + 4) g += `<text x="${(xa + xb) / 2}" y="${H - 6}" text-anchor="middle" font-size="12" fill="var(--mute)">${nm}</text>`;
+    if (xs > L + 1 && xs < Rx) g += `<line x1="${xs}" x2="${xs}" y1="${H - B}" y2="${H - B + 5}" stroke="var(--mute)" opacity=".6"/>`;
+    m++; if (m > 12) { m = 1; y++; }
+  }
+  return g;
+};
+// on a phone a tapped value stays until the next tap or scroll
+addEventListener('pointerdown', e => { if (!e.target.closest('.fig')) hideTip(); }); addEventListener('scroll', hideTip, { passive: true });
+const RG = {}, GO = {};
+function draw(id, fn) { const box = document.getElementById(id), s = box.querySelector('svg'); const go = () => { const W = s.clientWidth, H = s.clientHeight; if (W) { fn(s, W, H); s.onpointerdown = s.onpointermove; s.onpointerleave = e => { if (e.pointerType !== 'touch') hideTip(); }; } }; GO[id] = go; new ResizeObserver(go).observe(box); }
+document.getElementById('mvTab').onclick = e => { const b = e.target.closest('button'); if (!b) return; document.querySelectorAll('#mvTab button').forEach(x => x.setAttribute('aria-pressed', x === b)); document.querySelectorAll('[data-p]').forEach(p => p.hidden = p.dataset.p !== b.dataset.t); };
+document.querySelectorAll('.seg').forEach(g => { const ids = g.dataset.for?.split(' '); if (!ids) return; ids.forEach(id => RG[id] = 30); g.onclick = e => { const b = e.target.closest('button'); if (!b) return; ids.forEach(id => RG[id] = +b.dataset.r); g.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); ids.forEach(id => GO[id]?.()); }; });
+const nice = v => { const e = 10 ** Math.floor(Math.log10(v)), f = v / e; return ([1, 1.5, 2, 2.5, 3, 4, 5, 6, 8].find(k => f <= k) || 10) * e; };
+// five date labels under a 30-day chart, the last one always shown
+const dayAxis = (X, days, H) => days.map((d, i) => (days.length - 1 - i) % 7 ? '' : `<text x="${X(i)}" y="${H - 6}" text-anchor="${i === days.length - 1 ? 'end' : 'middle'}" dx="${i === days.length - 1 ? 6 : 0}" font-size="12" fill="var(--mute)">${dd(d)}</text>`).join('');
+// 30 days: one bar per day. Since July: one bar per week (mean), so half a year stays readable on a phone.
+function bars(id, D, { unit, goals, col, fmt = v => Math.round(v), min = 0, fix = null }) {
+  D = D.filter(x => x.v != null); const map = Object.fromEntries(D.map(x => [x.d, x.v])), end = D[D.length - 1].d;
+  draw(id, (s, W, H) => {
+    const all = !RG[id], L = id === 'ldSteps' ? 54 : 44, R = 8, T = 18, B = 26; let P = [];
+    if (all) { for (let e = end; e >= addDay(D[0].d, 3); e = addDay(e, -7)) { const v = []; for (let k = 0; k < 7; k++) { const x = map[addDay(e, -k)]; if (x != null) v.push(x); } P.unshift({ d: addDay(e, -6), e, v: v.length >= 4 ? mean(v) : null }); } }
+    else for (let k = 29; k >= 0; k--) { const d = addDay(end, -k); P.push({ d, v: map[d] ?? null }); }
+    const vals = P.map(p => p.v).filter(v => v != null).sort((a, b) => a - b), mx = vals[vals.length - 1], q = vals[Math.floor(.93 * (vals.length - 1))];
+    const hi = fix ? fix[fix.length - 1] : nice(Math.max(min, mx > q * 1.7 ? q * 1.25 : mx * 1.02)), st = (W - L - R) / P.length, X = i => L + st * (i + .5), y = v => T + (H - T - B) * (1 - Math.min(v, hi) / hi), bw = Math.max(3, st * .68);
+    let g = ''; const ticks = fix || (goals.length ? [0, ...goals, ...(hi > goals[goals.length - 1] * 1.25 ? [hi] : [])] : [0, hi / 2, hi]);
+    ticks.forEach(v => { const t = goals.includes(v); g += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="${t ? 'var(--c2)' : 'var(--grid)'}" ${t ? 'stroke-dasharray="4 4"' : ''}/><text x="${L - 6}" y="${y(v) + 4}" text-anchor="end" font-size="12" fill="${t ? 'var(--c3)' : 'var(--mute)'}">${fmt(v)}</text>`; });
+    let lastL = -99;
+    P.forEach((p, i) => { if (p.v == null) return; const x0 = X(i) - bw / 2;
+      g += `<path d="M${x0} ${y(0)}V${Math.min(y(p.v) + 3, y(0))}q0 -3 3 -3h${bw - 6 > 0 ? bw - 6 : 0}q3 0 3 3V${y(0)}z" fill="${col(p.v)}"/>`;
+      if (p.v > hi) { g += `<path d="M${x0 - 2} ${y(hi) + 12}l${bw + 4} -5" stroke="var(--card)" stroke-width="3"/>`; if (X(i) - lastL > 34) { g += `<text x="${clamp(X(i), L + 14, W - R - 14)}" y="${T - 5}" text-anchor="middle" font-size="12" fill="var(--ink)">${fmt(p.v)}</text>`; lastL = X(i); } }
+      g += `<rect data-i="${i}" x="${L + st * i}" y="${T}" width="${st}" height="${H - T - B}" fill="transparent"/>`; });
+    if (all) { const xd = d => L + st * ((new Date(d) - new Date(P[0].d)) / 864e5 / 7); g += monthAxis(xd, L, W - R, H, B, P[0].d, end); } else g += dayAxis(X, P.map(p => p.d), H);
+    s.innerHTML = g;
+    s.onpointermove = e => { const t = e.target.dataset.i; if (t == null) return hideTip(); const p = P[t]; showTip(e, `<b>${all ? dd(p.d) + ' – ' + dd(p.e) : dd(p.d)}</b><br>${fmt(p.v)} ${unit}${all ? ', середнє за день' : ''}`); };
+    s.onpointerleave = hideTip;
+  });
+}
+
+
+$('schedNote').textContent = `Consistency за 14 ночей — ${today.cons14 ?? '–'} зі 100, збіг із цільовим вікном — ${today.tgt14 ?? '–'}.`;
+draw('sched', (s, W, H) => {
+  const all = !RG.sched, D = all ? N : N.filter(n => gap(today.d, n.d) < 30), L = 44, R = 8, T = 8, B = 26;
+  const lo = Math.floor(Math.min(300, ...D.map(n => n.b)) / 120) * 120, hi = Math.ceil(Math.max(900, ...D.map(n => n.w)) / 120) * 120, d0 = all ? D[0].d : addDay(today.d, -29), span = gap(today.d, d0) + 1, st = (W - L - R) / span, bw = Math.max(1.6, st * (all ? .8 : .62));
+  const X = d => L + st * (gap(d, d0) + .5), y = v => Y(v, lo, hi, H, T, B); let g = '';
+  for (let m = lo; m <= hi; m += 120) g += `<line x1="${L}" x2="${W - R}" y1="${y(m)}" y2="${y(m)}" stroke="var(--grid)"/><text x="${L - 6}" y="${y(m) + 4}" text-anchor="end" font-size="12" fill="var(--mute)">${hm(m)}</text>`;
+  [[315, 390], [855, 885]].forEach(([a, b]) => g += `<rect x="${L}" width="${W - L - R}" y="${y(a)}" height="${y(b) - y(a)}" fill="var(--tgt)"/>`);
+  D.forEach((v, i) => g += `<rect x="${X(v.d) - bw / 2}" y="${y(v.b)}" width="${bw}" height="${y(v.w) - y(v.b)}" rx="${Math.min(4, bw / 2)}" fill="${v === today ? 'var(--ink)' : 'var(--bar)'}"/><rect data-i="${i}" x="${X(v.d) - st / 2}" y="${T}" width="${st}" height="${H - T - B}" fill="transparent"/>`);
+  if (all) { const ms = mStats.map(m => [mean(byM[m.k].map(v => X(v.d))), y(m.b)]); g += `<polyline points="${ms.map(p => p.join()).join(' ')}" fill="none" stroke="var(--card)" stroke-width="5"/><polyline points="${ms.map(p => p.join()).join(' ')}" fill="none" stroke="var(--s2)" stroke-width="2.5"/>` + ms.map(p => `<circle cx="${p[0]}" cy="${p[1]}" r="4.5" fill="var(--s2)" stroke="var(--card)" stroke-width="2"/>`).join('') + monthAxis(X, L, W - R, H, B, d0, today.d); }
+  else g += dayAxis(i => L + st * (i + .5), Array.from({ length: 30 }, (_, i) => addDay(d0, i)), H);
+  s.innerHTML = g;
+  s.onpointermove = e => { const t = e.target.dataset.i; if (t == null) return hideTip(); const v = D[t]; showTip(e, `<b>${dd(v.d)}</b><br>${hm(v.b)} → ${hm(v.w)}<br>${dur(v.a)}`); };
+  s.onpointerleave = hideTip;
+});
+// one point per night, gray band = usual range; since July: dots + monthly median
+function trend(id, key, unit, hiGood, all0) {
+  const A = N.filter(n => n[key] != null), ln = A[A.length - 1], nb = ln[key + 'Base'], k = $(id + 'Kpi');
+  if (k) { const dv = ln[key] - nb, good = hiGood ? dv > 0 : dv < 0; k.innerHTML = `<span class="n">${ln[key]}</span><span class="u">${unit}</span><span class="d ${Math.abs(dv) < 2 ? '' : good ? 'up' : 'down'}">${dv === 0 ? 'рівно твоя норма' : `${dv > 0 ? '+' : '−'}${Math.abs(dv)} до норми ${nb}`}</span>`; }
+  draw(id, (s, W, H) => {
+    const all = all0 || !RG[id], D = all ? A : A.filter(n => gap(today.d, n.d) < 30), v = D.map(n => n[key]), m = mean(v), q = sd(v), d0 = all ? D[0].d : addDay(today.d, -29), span = gap(today.d, d0);
+    const L = 34, R = 12, T = 10, B = 26, sp = Math.max(...v) - Math.min(...v), stp = sp > 30 ? 20 : sp > 14 ? 10 : 5, lo = Math.floor((Math.min(...v) - 1) / stp) * stp, hi = Math.ceil((Math.max(...v) + 1) / stp) * stp;
+    const X = d => L + 6 + (W - L - R - 6) * gap(d, d0) / span, y = u => T + (H - T - B) * (hi - u) / (hi - lo);
+    let g = `<rect x="${L}" width="${W - L - R + 6}" y="${y(m + q)}" height="${y(m - q) - y(m + q)}" fill="#8a96a3" opacity=".13"/>`;
+    for (let u = lo; u <= hi; u += stp) g += `<line x1="${L}" x2="${W - R + 6}" y1="${y(u)}" y2="${y(u)}" stroke="var(--grid)"/><text x="${L - 6}" y="${y(u) + 4}" text-anchor="end" font-size="12" fill="var(--mute)">${u}</text>`;
+    const c = u => { const z = (u - m) / q * (hiGood ? 1 : -1); return z >= 1 ? 'var(--rg)' : z <= -1 ? 'var(--rr)' : 'var(--mute)'; };
+    if (!all) g += `<polyline points="${D.map(n => X(n.d) + ',' + y(n[key])).join(' ')}" fill="none" stroke="var(--mute)" stroke-width="1.5" opacity=".5"/>`;
+    g += D.map((n, i) => `<circle cx="${X(n.d)}" cy="${y(n[key])}" r="${n === ln ? 6 : all ? 2.6 : 4}" fill="${n === ln ? 'var(--ink)' : c(n[key])}" ${all && n !== ln ? 'opacity=".6"' : 'stroke="var(--card)" stroke-width="2"'}/>`).join('');
+    if (all) { const by = {}; D.forEach(n => (by[n.d.slice(0, 7)] ||= []).push(n)); const M = Object.values(by).filter(a => a.length >= 5).map(a => [mean(a.map(n => X(n.d))), y(median(a.map(n => n[key])))]); g += `<polyline points="${M.map(p => p.join()).join(' ')}" fill="none" stroke="var(--s2)" stroke-width="2.5"/>` + M.map(p => `<circle cx="${p[0]}" cy="${p[1]}" r="4.5" fill="var(--s2)" stroke="var(--card)" stroke-width="2"/>`).join('') + monthAxis(X, L, W - R, H, B, d0, today.d); }
+    else g += dayAxis(i => X(addDay(d0, i)), Array.from({ length: 30 }, (_, i) => addDay(d0, i)), H);
+    const hw = (W - L - R) / span; g += D.map((n, i) => `<rect data-i="${i}" x="${X(n.d) - hw / 2}" y="${T}" width="${hw}" height="${H - T - B}" fill="transparent"/>`).join('');
+    s.innerHTML = g;
+    s.onpointermove = e => { const t = e.target.dataset.i; if (t == null) return hideTip(); const n = D[t]; showTip(e, `<b>${dd(n.d)}</b><br>${n[key]} ${unit}`); };
+    s.onpointerleave = hideTip;
+  });
+}
+// Recovery: one bar per night; since July one bar per week
+{ const D = N.filter(n => n.rec != null), w = D.slice(-7), p = D.slice(-14, -7), a = Math.round(mean(w.map(n => n.rec))), dl = a - Math.round(mean(p.map(n => n.rec))), l30 = D.filter(n => gap(today.d, n.d) < 30), c = f => l30.filter(f).length;
+  $('rsKpi').innerHTML = `<span class="n">${a}</span><span class="u">середній за 7 ночей</span><span class="d ${dl > 2 ? 'up' : dl < -2 ? 'down' : ''}">${dl > 0 ? '+' : dl < 0 ? '−' : ''}${Math.abs(dl)} до минулого тижня</span>`;
+  $('rsNote').textContent = `За 30 днів: ${c(n => n.rec >= 67)} зелених, ${c(n => n.rec >= 34 && n.rec < 67)} жовтих, ${c(n => n.rec < 34)} червоних ночей.`;
+  bars('rsFig', D.map(n => ({ d: n.d, v: n.rec })), { unit: 'Recovery', goals: [], col: v => clr(v, 67, 34), fix: [0, 34, 67, 100] }); }
+trend('hrv', 'hrv', 'мс', true); trend('rhr', 'rhr', 'уд/хв', false); trend('score', 'sc', 'зі 100', true, true);
+{ const D = N.slice(-7), P = N.slice(-30); $('stNote').textContent = `За 7 ночей у середньому: глибокий ${Math.round(mean(D.map(n => n.dp)))} хв, REM ${Math.round(mean(D.map(n => n.rm)))} хв. За 30 — ${Math.round(mean(P.map(n => n.dp)))} і ${Math.round(mean(P.map(n => n.rm)))}.`; }
+draw('stages', (s, W, H) => {
+  const D = N.filter(n => gap(today.d, n.d) < 30), d0 = addDay(today.d, -29), L = 34, R = 8, T = 8, B = 26, hi = Math.ceil(Math.max(...D.map(n => n.a)) / 120) * 120, st = (W - L - R) / 30, bw = Math.max(4, st * .7), y = v => T + (H - T - B) * (1 - v / hi);
+  let g = ''; for (let v = 0; v <= hi; v += 240) g += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--grid)"/><text x="${L - 6}" y="${y(v) + 4}" text-anchor="end" font-size="12" fill="var(--mute)">${v / 60}</text>`;
+  D.forEach((n, i) => { const x = L + st * (gap(n.d, d0) + .5); let b = 0; [['dp', 1], ['rm', 2], ['lt', 3]].forEach(([k, c]) => { g += `<rect x="${x - bw / 2}" y="${y(b + n[k]) + 1}" width="${bw}" height="${Math.max(0, y(b) - y(b + n[k]) - 1.5)}" rx="1.5" fill="var(--st${c})"/>`; b += n[k]; }); g += `<rect data-i="${i}" x="${x - st / 2}" y="${T}" width="${st}" height="${H - T - B}" fill="transparent"/>`; });
+  g += `<line x1="${L}" x2="${W - R}" y1="${y(480)}" y2="${y(480)}" stroke="var(--ink)" stroke-dasharray="4 4" opacity=".7"/>` + dayAxis(i => L + st * (i + .5), Array.from({ length: 30 }, (_, i) => addDay(d0, i)), H);
+  s.innerHTML = g;
+  s.onpointermove = e => { const t = e.target.dataset.i; if (t == null) return hideTip(); const n = D[t]; showTip(e, `<b>${dd(n.d)}</b> · ${dur(n.a)}<br>глибокий ${n.dp} хв<br>REM ${n.rm} хв<br>легкий ${n.lt} хв`); };
+  s.onpointerleave = hideTip;
+});
+// sleep balance over 7 days: above zero = surplus, below = debt (missing nights are not zeros)
+{ const am = Object.fromEntries(N.map(n => [n.d, n.a])), bal = d => { const x = []; for (let k = 0; k < 7; k++) { const a = am[addDay(d, -k)]; if (a != null) x.push(a - 480); } return x.length >= 4 ? mean(x) * 7 : null; };
+  const P = Array.from({ length: 30 }, (_, i) => ({ d: addDay(today.d, i - 29) })); P.forEach(p => p.v = bal(p.d)); const now = P[29].v, was = P[28].v, W = v => Math.abs(v) < 30 ? 'var(--mute)' : v > 0 ? 'var(--rg)' : 'var(--rr)', wd = v => (v >= 0 ? 'запас ' : 'борг ') + durS(Math.abs(Math.round(v)));
+  const dl = now != null && was != null ? Math.round(now - was) : 0;
+  $('debtNow').innerHTML = now == null ? '<span class="u">Замало ночей за тиждень</span>' : `<span class="n">${Math.abs(now) < 30 ? 'Без боргу' : (now > 0 ? 'Запас ' : 'Борг ') + durS(Math.abs(Math.round(now)))}</span><span class="d ${dl < -5 ? 'down' : dl > 5 ? 'up' : ''}">${dl ? `${durS(Math.abs(dl))} ${dl > 0 ? 'краще' : 'гірше'}, ніж учора` : 'як учора'}</span>`;
+  $('debtNote').textContent = 'За 7 днів, від 8 годин на ніч. Вгору — запас, вниз — борг.';
+  draw('debt', (s, w, H) => { const v = P.map(p => p.v).filter(v => v != null), L = 34, R = 8, T = 8, B = 26, hi = Math.max(120, Math.ceil(Math.max(...v) / 120) * 120), lo = Math.min(-120, Math.floor(Math.min(...v) / 120) * 120), st = (w - L - R) / 30, bw = st * .68, y = u => T + (H - T - B) * (hi - u) / (hi - lo); let g = '';
+    for (let u = lo; u <= hi; u += (hi - lo) > 720 ? 240 : 120) g += `<line x1="${L}" x2="${w - R}" y1="${y(u)}" y2="${y(u)}" stroke="var(--grid)"/><text x="${L - 6}" y="${y(u) + 4}" text-anchor="end" font-size="12" fill="var(--mute)">${u > 0 ? '+' : u < 0 ? '−' : ''}${Math.abs(u / 60)}</text>`;
+    P.forEach((p, i) => { if (p.v == null) return; g += `<rect x="${L + st * (i + .5) - bw / 2}" y="${Math.min(y(0), y(p.v))}" width="${bw}" height="${Math.max(1.5, Math.abs(y(p.v) - y(0)))}" rx="2" fill="${W(p.v)}"/><rect data-i="${i}" x="${L + st * i}" y="${T}" width="${st}" height="${H - T - B}" fill="transparent"/>`; });
+    g += `<line x1="${L}" x2="${w - R}" y1="${y(0)}" y2="${y(0)}" stroke="var(--mute)"/>` + dayAxis(i => L + st * (i + .5), P.map(p => p.d), H); s.innerHTML = g;
+    s.onpointermove = e => { const t = e.target.dataset.i; if (t == null) return hideTip(); showTip(e, `<b>${dd(P[t].d)}</b><br>${wd(P[t].v)} за 7 днів`); }; s.onpointerleave = hideTip; }); }
+
+// wake time in four groups -> median bedtime the next night
+{ const P = []; for (let i = 0; i < N.length - 1; i++) if (addDay(N[i].d, 1) === N[i + 1].d) P.push([N[i].w, N[i + 1].b]);
+  const G = [[0, 795, 'до 07:15'], [795, 960, '07:15–10:00'], [960, 9999, 'після 10:00']].map(([a, b, l]) => { const v = P.filter(p => p[0] >= a && p[0] < b).map(p => p[1]); return { l, n: v.length, m: v.length ? median(v) : null }; }).filter(g => g.n >= 5), lo = 240, hi = 540;
+  $('wbRows').innerHTML = G.map(g => `<div class="grp"><span>${g.l}<br><small style="color:var(--mute)">${g.n} ночей</small></span><div class="tk"><div style="position:absolute;left:${clamp((g.m - lo) / (hi - lo) * 100, 4, 96)}%;width:20px;height:20px;margin-left:-10px;border-radius:50%;background:var(--s1)"></div></div><b>${hm(Math.round(g.m))}</b></div>`).join('') + '<p class="sub">Ліворуч — коли встав, праворуч — коли заснув наступної ночі.</p>'; }
+
+// What moves your HRV (and resting HR): a small regression on your own nights, refitted on every load.
+// log(HRV) and resting HR ~ sleep up to 8 h + sleep above 8 h + load yesterday + load the day before + trend.
+{
+  const rows = N.filter(n => n.hrv != null && n.rhr != null).map(n => {
+    const l1 = LDS[addDay(n.d, -1)]?.tr, l2 = LDS[addDay(n.d, -2)]?.tr;
+    return { n, x: [1, Math.min(n.a, 480) / 60, Math.max(n.a - 480, 0) / 60, (l1 ?? NaN) / 100, (l2 ?? NaN) / 100, (new Date(n.d) - new Date(N[0].d)) / 864e5 / 30] };
+  });
+  const fitRows = rows.filter(r => r.x.every(Number.isFinite));
+  const ols = (X, y) => { // normal equations, Gauss-Jordan inverse; returns coefficients and standard errors
+    const k = X[0].length, A = Array.from({ length: k }, (_, i) => Array.from({ length: 2 * k }, (_, j) => j < k ? X.reduce((s, r) => s + r[i] * r[j], 0) : +(j - k === i)));
+    for (let c = 0; c < k; c++) { let pv = c; for (let r = c + 1; r < k; r++) if (Math.abs(A[r][c]) > Math.abs(A[pv][c])) pv = r; [A[c], A[pv]] = [A[pv], A[c]]; const d = A[c][c]; for (let j = 0; j < 2 * k; j++) A[c][j] /= d; for (let r = 0; r < k; r++) if (r !== c) { const f = A[r][c]; for (let j = 0; j < 2 * k; j++) A[r][j] -= f * A[c][j]; } }
+    const inv = A.map(r => r.slice(k)), xty = Array.from({ length: k }, (_, i) => X.reduce((s, r, m) => s + r[i] * y[m], 0)), b = inv.map(r => r.reduce((s, v, j) => s + v * xty[j], 0));
+    const e = y.map((v, m) => v - X[m].reduce((s, xv, j) => s + xv * b[j], 0)), s2 = e.reduce((s, v) => s + v * v, 0) / (y.length - k);
+    const ym = mean(y), r2 = 1 - e.reduce((s, v) => s + v * v, 0) / y.reduce((s, v) => s + (v - ym) ** 2, 0);
+    return { b, se: inv.map((r, i) => Math.sqrt(s2 * r[i])), r2 };
+  };
+  if (fitRows.length >= 40) {
+    const X = fitRows.map(r => r.x), H = ols(X, fitRows.map(r => Math.log(r.n.hrv))), R = ols(X, fitRows.map(r => r.n.rhr));
+    // plain table: effect in ms and beats at your usual level; anything under 2 standard errors is "не видно"
+    const base = today.hrvBase ?? 45, F = [[1, 'Ще година сну', 'поки спиш менше 8 год'], [2, 'Ще година сну', 'коли вже є 8 год'], [3, 'Важкий день учора', '+100 балів навантаження'], [4, 'Важкий день позавчора', '+100 балів навантаження'], [5, 'Кожен місяць з липня', 'загальний тренд']];
+    const cell = (b, se, hiGood, u) => { const t = Math.abs(b / se); if (t < 2) return `<span class="r" style="color:var(--mute);font-weight:400">не видно</span>`; return `<span class="r" style="color:var(--${(b > 0) === hiGood ? 'rg' : 'rr'})">${b > 0 ? '+' : '−'}${Math.abs(b).toFixed(1).replace('.', ',')} ${u}${t < 3 ? '<small>ймовірно</small>' : ''}</span>`; };
+    $('drv').innerHTML = '<span class="h"></span><span class="h r">HRV</span><span class="h r">Пульс</span>' + F.map(([i, l, s]) => `<span>${l}<small>${s}</small></span>` + cell(base * (Math.exp(H.b[i]) - 1), base * H.se[i], true, 'мс') + cell(R.b[i], R.se[i], false, 'уд')).join('');
+    const last = rows[rows.length - 1];
+    if (last.x.every(Number.isFinite)) { const ex = Math.round(Math.exp(last.x.reduce((s, v, j) => s + v * H.b[j], 0))), d = last.n.hrv - ex;
+      $('drNote').textContent = `За твоїм сном і навантаженням HRV мав бути близько ${ex}, вийшло ${last.n.hrv}. ` + (Math.abs(d) < 3 ? 'Ніч пояснюється цілком.' : d < 0 ? 'Решту знизило щось, чого годинник не бачить.' : 'Щось іще спрацювало на тебе.'); }
+    $('drFoot').textContent = `Пораховано за ${fitRows.length} твоїми ночами; разом ці чинники пояснюють ${Math.round(H.r2 * 100)}% коливань HRV. Це зв'язок, а не доведена причина.`;
+  }
+}
+
+// wake time vs the next night's bedtime
+{
+  const P = []; for (let i = 0; i < N.length - 1; i++) if (addDay(N[i].d, 1) === N[i + 1].d) P.push({ d: N[i].d, x: N[i].w, y: N[i + 1].b });
+  const mx = mean(P.map(p => p.x)), my = mean(P.map(p => p.y)); let sxy = 0, sxx = 0;
+  P.forEach(p => { sxy += (p.x - mx) * (p.y - my); sxx += (p.x - mx) ** 2; }); const k = sxy / sxx, c0 = my - k * mx;
+  document.getElementById('wbNote').textContent = `Кожна година пізнішого підйому зсуває наступний відбій приблизно на ${Math.round(k * 60)} хв.`;
+  draw('wakebed', (s, W, H) => {
+    const L = 44, R = 10, T = 10, B = 30, xlo = 660, xhi = 1260, ylo = 120, yhi = 840;
+    const X = v => L + (W - L - R) * (v - xlo) / (xhi - xlo), Yv = v => T + (H - T - B) * (yhi - v) / (yhi - ylo);
+    let g = '';
+    g += `<rect x="${X(855)}" y="${Yv(390)}" width="${X(885) - X(855)}" height="${Yv(315) - Yv(390)}" fill="var(--tgt)" stroke="var(--good)" stroke-width="1"/>`;
+    for (let v = 720; v <= xhi; v += 120) g += `<line x1="${X(v)}" x2="${X(v)}" y1="${T}" y2="${H - B}" stroke="var(--grid)"/><text x="${X(v)}" y="${H - 10}" text-anchor="middle" font-size="12" fill="var(--mute)">${hm(v)}</text>`;
+    for (let v = 240; v <= yhi; v += 120) g += `<line x1="${L}" x2="${W - R}" y1="${Yv(v)}" y2="${Yv(v)}" stroke="var(--grid)"/><text x="${L - 6}" y="${Yv(v) + 4}" text-anchor="end" font-size="12" fill="var(--mute)">${hm(v)}</text>`;
+    const recent = new Set(P.slice(-7).map(p => p.d));
+    g += P.map((p, i) => `<circle data-i="${i}" cx="${X(clamp(p.x, xlo, xhi))}" cy="${Yv(clamp(p.y, ylo, yhi))}" r="${recent.has(p.d) ? 4.5 : 3.5}" fill="${recent.has(p.d) ? 'var(--s1)' : 'var(--mute)'}" opacity="${recent.has(p.d) ? 1 : .45}" stroke="var(--card)" stroke-width="1"/>`).join('');
+    g += `<line x1="${X(xlo)}" y1="${Yv(c0 + k * xlo)}" x2="${X(xhi)}" y2="${Yv(c0 + k * xhi)}" stroke="var(--s2)" stroke-width="2"/>`;
+    g += `<text x="${X(885) + 6}" y="${Yv(390) - 4}" font-size="11" fill="var(--good)" paint-order="stroke" stroke="var(--card)" stroke-width="3">ціль</text>`;
+    g += `<text x="${W - R}" y="${H - B - 6}" text-anchor="end" font-size="11" fill="var(--mute)">підйом →</text><text x="${L + 4}" y="${T + 12}" font-size="11" fill="var(--mute)">↑ засинання наступної ночі</text>`;
+    s.innerHTML = g;
+    s.onpointermove = e => { const t = e.target.dataset.i; if (t == null) return hideTip(); const p = P[t]; showTip(e, `<b>${dd(p.d)}</b><br>підйом ${hm(p.x)}<br>наступний відбій ${hm(p.y)}`); };
+    s.onpointerleave = hideTip;
+  });
+}
+// bedtime vs wake time of the same night: the other half of the loop
+{
+  const P = N.map(n => ({ d: n.d, x: n.b, y: n.w, a: n.a }));
+  const mx = mean(P.map(p => p.x)), my = mean(P.map(p => p.y)); let sxy = 0, sxx = 0;
+  P.forEach(p => { sxy += (p.x - mx) * (p.y - my); sxx += (p.x - mx) ** 2; }); const k = sxy / sxx, c0 = my - k * mx;
+  const ma = mean(P.map(p => p.a)); let sxa = 0; P.forEach(p => sxa += (p.x - mx) * (p.a - ma)); const ka = sxa / sxx;
+  document.getElementById('bwNote').textContent = `Кожна година пізнішого відбою — це в середньому підйом на ${Math.round(k * 60)} хв пізніше, а сон коротший на ${Math.round(-ka * 60)} хв (${P.length} ночей з липня).`;
+  draw('bedwake', (s, W, H) => {
+    const L = 44, R = 10, T = 10, B = 30, xlo = 180, xhi = 760, ylo = 660, yhi = 1260;
+    const X = v => L + (W - L - R) * (v - xlo) / (xhi - xlo), Yv = v => T + (H - T - B) * (yhi - v) / (yhi - ylo);
+    let g = '';
+    g += `<rect x="${X(315)}" y="${Yv(885)}" width="${X(390) - X(315)}" height="${Yv(855) - Yv(885)}" fill="var(--tgt)" stroke="var(--good)" stroke-width="1"/>`;
+    for (let v = 240; v <= xhi; v += 120) g += `<line x1="${X(v)}" x2="${X(v)}" y1="${T}" y2="${H - B}" stroke="var(--grid)"/><text x="${X(v)}" y="${H - 10}" text-anchor="middle" font-size="12" fill="var(--mute)">${hm(v)}</text>`;
+    for (let v = 720; v <= yhi; v += 120) g += `<line x1="${L}" x2="${W - R}" y1="${Yv(v)}" y2="${Yv(v)}" stroke="var(--grid)"/><text x="${L - 6}" y="${Yv(v) + 4}" text-anchor="end" font-size="12" fill="var(--mute)">${hm(v)}</text>`;
+    // exactly 8 h of sleep window: wake = bedtime + 480
+    const e0 = Math.max(xlo, ylo - 480), e1 = Math.min(xhi, yhi - 480);
+    g += `<line x1="${X(e0)}" y1="${Yv(e0 + 480)}" x2="${X(e1)}" y2="${Yv(e1 + 480)}" stroke="var(--mute)" stroke-width="1.5" stroke-dasharray="5 5"/><text x="${X(e1) - 4}" y="${Yv(e1 + 480) + 14}" text-anchor="end" font-size="11" fill="var(--mute)" paint-order="stroke" stroke="var(--card)" stroke-width="3">8 год</text>`;
+    const recent = new Set(P.slice(-7).map(p => p.d));
+    g += P.map((p, i) => `<circle data-i="${i}" cx="${X(clamp(p.x, xlo, xhi))}" cy="${Yv(clamp(p.y, ylo, yhi))}" r="${recent.has(p.d) ? 4.5 : 3.5}" fill="${recent.has(p.d) ? 'var(--s1)' : 'var(--mute)'}" opacity="${recent.has(p.d) ? 1 : .45}" stroke="var(--card)" stroke-width="1"/>`).join('');
+    g += `<line x1="${X(xlo)}" y1="${Yv(c0 + k * xlo)}" x2="${X(xhi)}" y2="${Yv(c0 + k * xhi)}" stroke="var(--s2)" stroke-width="2"/>`;
+    g += `<text x="${X(390) + 6}" y="${W < 520 ? Yv(855) + 12 : Yv(885) + 4}" font-size="11" fill="var(--good)" paint-order="stroke" stroke="var(--card)" stroke-width="3">ціль</text>`;
+    g += `<text x="${W - R}" y="${H - B - 6}" text-anchor="end" font-size="11" fill="var(--mute)">відбій →</text><text x="${L + 4}" y="${T + 12}" font-size="11" fill="var(--mute)">↑ підйом того ж ранку</text>`;
+    s.innerHTML = g;
+    s.onpointermove = e => { const t = e.target.dataset.i; if (t == null) return hideTip(); const p = P[t]; showTip(e, `<b>${dd(p.d)}</b><br>відбій ${hm(p.x)}<br>підйом ${hm(p.y)}<br>сон ${dur(p.a)}`); };
+    s.onpointerleave = hideTip;
+  });
+}
+// ---------- Activity page ----------
+{
+  // extra.json = calories, active minutes by hour, stress, PAI; newer values in load.json (same fields) win
+  let XR = [];
+  try { XR = await (await fetch('extra.json', { cache: 'no-store' })).json(); } catch (e) {}
+  const XM = {}; XR.forEach(x => XM[x.d] = { ...x });
+  Object.values(LDS).forEach(x => { const o = XM[x.d] ||= { d: x.d }; ['cal', 'act', 'sa', 'sr', 'sh', 'pai', 'wpai', 'sg'].forEach(k => { if (x[k] != null) o[k] = x[k]; }); });
+  const XA = Object.keys(XM).sort().map(d => XM[d]);
+  const NM = Object.fromEntries(N.map(n => [n.d, n]));
+  const plural = (v, one, few, many) => { const m10 = v % 10, m100 = v % 100; return m10 === 1 && m100 !== 11 ? one : m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14) ? few : many; };
+  const G = 300; // Zepp daily calorie goal
+  const C = XA.filter(x => x.cal != null);
+  if (C.length) {
+    // KPI + streak
+    const w7 = C.slice(-7).map(x => x.cal), p7 = C.slice(-14, -7).map(x => x.cal), a7 = mean(w7), b7 = mean(p7), dl = a7 - b7;
+    let streak = 0; for (let i = C.length - 1; i >= 0 && C[i].cal >= G; i--) streak++;
+    const hit7 = w7.filter(v => v >= G).length, burn = C.filter(x => x.cal >= 2 * G).length;
+    document.getElementById('acCalKpi').innerHTML = `<span class="n" style="color:var(--c3)">${Math.round(a7)}</span><span class="u">ккал на день, середнє за 7 днів</span><span class="d flat">${Math.abs(dl) < b7 * .05 ? '→ як минулого тижня' : (dl > 0 ? '↑ +' : '↓ −') + Math.round(Math.abs(dl)) + ' до минулого тижня'}</span><span class="d ${hit7 >= 4 ? 'up' : 'flat'}">ціль ${hit7} з 7 днів</span>${streak >= 2 ? `<span class="d up">${streak} ${plural(streak, 'день', 'дні', 'днів')} поспіль</span>` : ''}`;
+    const bm = {}; C.forEach(x => (bm[x.d.slice(0, 7)] ||= []).push(x.cal));
+    const mk = Object.keys(bm).filter(k => bm[k].length >= 8);
+    document.getElementById('acCalNote').textContent = `Калорії, спалені рухом. Ціль Zepp — ${G}, подвійна — ${2 * G}: з липня ти брав її ${burn} ${plural(burn, 'раз', 'рази', 'разів')}.`;
+    bars('acCal', C.map(x => ({ d: x.d, v: x.cal })), { unit: 'ккал', goals: [G, 2 * G], col: v => v >= 2 * G ? 'var(--c3)' : v >= G ? 'var(--c2)' : 'var(--c1)', min: 700 });
+    window.__cal = C;
+    // calories of the day -> bedtime the following night, in thirds
+    const P = C.filter(x => NM[addDay(x.d, 1)]).map(x => ({ c: x.cal, b: NM[addDay(x.d, 1)].b, a: NM[addDay(x.d, 1)].a })).sort((p, q) => p.c - q.c);
+    if (P.length >= 30) {
+      const k = Math.floor(P.length / 3), gs = [P.slice(0, k), P.slice(k, 2 * k), P.slice(2 * k)];
+      const rows = gs.map((g, i) => ({ lab: ['Мало руху', 'Середньо', 'Багато руху'][i], c: Math.round(median(g.map(p => p.c))), lo: g[0].c, hi: g[g.length - 1].c, b: median(g.map(p => p.b)), n: g.length }));
+      const lo = Math.min(...rows.map(r => r.b)) - 60, hi = Math.max(...rows.map(r => r.b)) + 30;
+      document.getElementById('acMove').innerHTML = rows.map((r, i) => `<div class="grp"><span>${r.lab}<br><small style="color:var(--mute)">${r.lo}–${r.hi} ккал</small></span><div class="tk"><div style="position:absolute;left:${(r.b - lo) / (hi - lo) * 100}%;top:-4px;width:20px;height:20px;margin-left:-10px;border-radius:50%;background:${i === 0 ? 'var(--c1)' : 'var(--c3)'}"></div></div><b>${hm(Math.round(r.b))}</b></div>`).join('') + `<div class="note" style="color:var(--mute);font-size:13px">Кружок — медіана засинання наступної ночі. Лівіше — раніше.</div>`;
+      const gain = Math.round(rows[0].b - Math.min(rows[1].b, rows[2].b));
+      document.getElementById('acMoveNote').textContent = gain >= 20 ? `Після днів, коли ти спалив менше ${rows[0].hi} ккал, засинаєш на ${gain} хв пізніше, ніж після активних.` : `Дні ділю на три рівні частини за калоріями й дивлюся, о котрій ти засинаєш наступної ночі.`;
+    }
+  }
+  // weekly PAI with the 100 target
+  const PA = XA.filter(x => x.wpai != null);
+  if (PA.length) {
+    const ln = PA[PA.length - 1], wk = PA[Math.max(0, PA.length - 8)], best = PA.reduce((a, b) => b.wpai > a.wpai ? b : a);
+    const dl = Math.round(ln.wpai - wk.wpai);
+    document.getElementById('acPaiKpi').innerHTML = `<span class="n" style="color:var(--c3)">${Math.round(ln.wpai)}</span><span class="u">з цілі 100</span><span class="d flat">${dl > 0 ? '↑ +' : dl < 0 ? '↓ −' : '→ '}${Math.abs(dl)} за тиждень</span>`;
+    document.getElementById('acPaiNote').textContent = `Бал Zepp за 7 днів, росте лише від часу з піднятим пульсом. Твій максимум — ${Math.round(best.wpai)} (${dd(best.d)}).`;
+    draw('acPai', (s, W, H) => {
+      const L = 40, R = 12, T = 12, B = 26, hi = Math.max(110, Math.ceil(Math.max(...PA.map(x => x.wpai)) / 10) * 10 + 10);
+      const t0 = new Date(PA[0].d).getTime(), t1 = new Date(ln.d).getTime(), X = d => L + (W - L - R) * (new Date(d).getTime() - t0) / Math.max(1, t1 - t0), y = v => T + (H - T - B) * (1 - v / hi);
+      let g = `<rect x="${L}" width="${W - L - R}" y="${y(hi)}" height="${y(100) - y(hi)}" fill="var(--good)" opacity=".13"/><text x="${L + 6}" y="${y(100) - 6}" font-size="11" fill="var(--good)">ціль 100</text>`;
+      [0, 50, 100].forEach(v => g += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--grid)"/><text x="${L - 6}" y="${y(v) + 4}" text-anchor="end" font-size="12" fill="var(--mute)">${v}</text>`);
+      g += monthAxis(X, L, W - R, H, B, PA[0].d, ln.d);
+      g += `<path d="M${X(PA[0].d)} ${y(0)} ${PA.map(x => `L${X(x.d)} ${y(x.wpai)}`).join(' ')} L${X(ln.d)} ${y(0)} Z" fill="var(--c2)" opacity=".18"/><polyline points="${PA.map(x => X(x.d) + ',' + y(x.wpai)).join(' ')}" fill="none" stroke="var(--c3)" stroke-width="2.2"/>`;
+      g += `<circle cx="${X(ln.d)}" cy="${y(ln.wpai)}" r="5" fill="var(--c3)" stroke="var(--card)" stroke-width="2"/>` + PA.map((x, i) => `<rect data-i="${i}" x="${X(x.d) - 3}" y="${T}" width="6" height="${H - T - B}" fill="transparent"/>`).join('');
+      s.innerHTML = g;
+      s.onpointermove = e => { const tt = e.target.dataset.i; if (tt == null) return hideTip(); const x = PA[tt]; showTip(e, `<b>${dd(x.d)}</b><br>PAI за 7 днів: ${Math.round(x.wpai)}<br>за день: +${x.pai ?? 0}`); };
+      s.onpointerleave = hideTip;
+    });
+  }
+  // weekly rhythm: mean active minutes by weekday and hour, last 8 weeks
+  { const A = XA.filter(x => x.act).slice(-56), WN = ['пн', 'вт', 'ср', 'чт', 'пт', 'сб', 'нд'], g = WN.map(() => []); A.forEach(x => g[(new Date(x.d).getUTCDay() + 6) % 7].push(x.act));
+    if (A.length >= 28 && g.every(a => a.length)) { const M = g.map(a => Array.from({ length: 24 }, (_, h) => mean(a.map(r => r[h])))), mx = Math.max(...M.flat()), sum = M.map(r => r.reduce((s, v) => s + v, 0));
+      const hr = Array.from({ length: 24 }, (_, h) => mean(M.map(r => r[h]))); let bh = 0, bs = 0; for (let h = 0; h < 22; h++) { const s = hr[h] + hr[h + 1] + hr[h + 2]; if (s > bs) { bs = s; bh = h; } }
+      const WL = ['понеділок', 'вівторок', 'середа', 'четвер', 'пʼятниця', 'субота', 'неділя'], top = sum.indexOf(Math.max(...sum)), low = sum.indexOf(Math.min(...sum));
+      document.getElementById('acRhy').innerHTML = `<div class="r"><span></span>${Array.from({ length: 24 }, (_, h) => `<span style="text-align:center">${h % 6 === 0 ? h : ''}</span>`).join('')}</div>` + M.map((r, i) => `<div class="r"><span>${WN[i]}</span>${r.map((v, h) => `<div class="c" title="${WN[i]} ${h}:00 — ${Math.round(v)} хв" style="background:color-mix(in srgb,var(--c3) ${Math.round(100 * v / mx)}%,var(--grid))"></div>`).join('')}</div>`).join('');
+      document.getElementById('acRhyNote').textContent = `Найбільше рухаєшся з ${bh}:00 до ${bh + 3}:00. Найактивніший день — ${WL[top]} (${Math.round(sum[top])} хв), найтихіший — ${WL[low]} (${Math.round(sum[low])} хв). Середнє за 8 тижнів.`; } }
+  // stress: Zepp daily average, and how last night's HRV shows up in the day
+  const SA = XA.filter(x => x.sa != null);
+  if (SA.length) {
+    const w7 = mean(SA.slice(-7).map(x => x.sa)), p7 = mean(SA.slice(-14, -7).map(x => x.sa)), dl = Math.round(w7 - p7);
+    document.getElementById('acStKpi').innerHTML = `<span class="n">${Math.round(w7)}</span><span class="u">середній стрес за 7 днів (шкала Zepp 0–100)</span><span class="d ${dl < 0 ? 'up' : dl > 0 ? 'down' : 'flat'}">${dl > 0 ? '↑ +' : dl < 0 ? '↓ −' : '→ '}${Math.abs(dl)} до минулого тижня</span>`;
+    bars('acSt', SA.map(x => ({ d: x.d, v: x.sa })), { unit: 'стрес', goals: [], col: () => 'var(--mute)', min: 50 });
+    const Q = SA.filter(x => NM[x.d]?.hrv != null).map(x => ({ h: NM[x.d].hrv, s: x.sa })).sort((p, q) => p.h - q.h);
+    if (Q.length >= 30) {
+      const k = Math.floor(Q.length / 3), lowS = median(Q.slice(0, k).map(q => q.s)), hiS = median(Q.slice(-k).map(q => q.s));
+      document.getElementById('acStNote').textContent = `Після ночей з HRV до ${Q[k - 1].h} мс денний стрес ${Math.round(lowS)}, після ночей від ${Q[Q.length - k].h} мс — ${Math.round(hiS)}.`;
+    } else document.getElementById('acStNote').textContent = 'Середній стрес за день за оцінкою Zepp, останні 7 днів підсвічені.';
+  }
+}
+// ---------- Load page ----------
+{
+  let LD;
+  try { LD = await (await fetch('load.json', { cache: 'no-store' })).json(); } catch (e) { LD = null; }
+  if (LD && LD.length) {
+    const roll = (arr, k) => arr.map((_, i) => { const w = arr.slice(Math.max(0, i - 6), i + 1).filter(v => v != null); return w.length >= 4 ? mean(w) : null; });
+    const byMo = {}; LD.forEach(x => (byMo[x.d.slice(0, 7)] ||= []).push(x));
+    const mos = Object.keys(byMo).filter(k => byMo[k].length >= 5).map(k => ({ k, tr: median(byMo[k].map(x => x.tr)), lt: mean(byMo[k].map(x => x.lt)), md: mean(byMo[k].map(x => x.md)), vg: mean(byMo[k].map(x => x.vg)), st: median(byMo[k].map(x => x.st).filter(v => v != null)) }));
+    const barsLine = (id, key, fmt, unit) => {
+      const vals = LD.map(x => x[key]), rl = roll(vals), ok = vals.filter(v => v != null).sort((p, q) => p - q);
+      const w7 = vals.slice(-7).filter(v => v != null), p7 = vals.slice(-14, -7).filter(v => v != null), a7 = mean(w7), b7 = mean(p7), dl = a7 - b7;
+      document.getElementById(id + 'Kpi').innerHTML = `<span class="n" style="color:var(--z3)">${fmt(a7)}</span><span class="u">${unit} на день, середнє за 7 днів</span><span class="d flat">${Math.abs(dl) < b7 * .05 ? '→ як минулого тижня' : (dl > 0 ? '↑ +' : '↓ −') + Math.round(Math.abs(dl) / b7 * 100) + '% до минулого тижня'}</span>`;
+      bars(id, LD.map(x => ({ d: x.d, v: x[key] })), { unit, goals: [], col: () => 'var(--z2)', fmt });
+    };
+    barsLine('ldTrimp', 'tr', v => Math.round(v), 'TRIMP');
+    barsLine('ldSteps', 'st', v => v >= 1000 ? (v / 1000).toFixed(v >= 10000 ? 0 : 1).replace('.', ',') + ' тис.' : Math.round(v), 'кроків');
+  }
+}
+
+
+// Today: plan and week table need the activity data, so they come last
+{ const C = window.__cal || [], cm = Object.fromEntries(C.map(x => [x.d, x.cal])), srt = C.map(x => x.cal).sort((a, b) => a - b), q = k => Math.round(srt[Math.floor(srt.length * k)] / 10) * 10;
+  const lo = 300, hi = Math.max(q(.67) || 470, 400);
+  const mv = RB == null ? ['300+ ккал', 'Твоя щоденна ціль.'] : RB === 2 ? [`${hi}+ ккал`, 'Тіло готове: добрий день для залу.'] : RB === 1 ? [`${lo}–${hi} ккал`, 'Звичайний рух, важке тренування краще відклади.'] : [`близько ${lo} ккал`, 'Прогулянка так, важке тренування ні.'];
+  const nm = Object.fromEntries(N.map(n => [n.d, n])), l7 = []; for (let k = 0; k < 7; k++) { const x = nm[addDay(today.d, -k)]; if (x) l7.push(480 - x.a); }
+  const dbt = Math.max(0, l7.reduce((s, x) => s + x, 0)), need = Math.round(480 + Math.min(60, .25 * dbt)), bed = clamp(Math.round((870 - need) / 5) * 5, 315, 390);
+  $('plan').innerHTML = fresh ? `<div class="card"><div class="l">Рух сьогодні</div><div class="v">${mv[0]}</div><div class="s">${mv[1]}</div></div><div class="card"><div class="l">Заснути сьогодні</div><div class="v">до ${hm(bed)}</div><div class="s">Вийде ${durS(870 - bed)} до підйому о 08:30.</div></div>` : '';
+  const days = []; for (let k = 6; k >= 0; k--) days.push(addDay(today.d, -k));
+  const WD = ['нд', 'пн', 'вт', 'ср', 'чт', 'пт', 'сб'], inW = v => v.w >= 855 && v.w <= 885, inB = v => v.b >= 315 && v.b <= 390;
+  const row = (l, f) => `<span class="rl">${l}</span>` + days.map(d => f(nm[d], d) ?? '<span class="c" style="color:var(--mute)">–</span>').join('');
+  $('week').innerHTML = `<span></span>` + days.map(d => `<span class="h">${WD[new Date(d).getUTCDay()]}<br>${+d.slice(8)}</span>`).join('') +
+    row('Recovery', n => n?.rec == null ? null : `<span class="c" style="background:${clr(n.rec, 67, 34)};color:#0b0d10;font-weight:600">${n.rec}</span>`) +
+    row('HRV', n => n?.hrv == null ? null : `<span class="c">${n.hrv}</span>`) +
+    row('Сон', n => n && `<span class="c t">${hmD(n.a)}</span>`) +
+    row('Заснув', n => n && `<span class="c t ${inB(n) ? 'ok' : ''}">${hm(n.b)}</span>`) +
+    row('Встав', n => n && `<span class="c t ${inW(n) ? 'ok' : ''}">${hm(n.w)}</span>`) +
+    row('Ккал', (n, d) => cm[d] == null ? null : `<span class="c t ${cm[d] >= 300 ? 'ok' : ''}">${cm[d]}</span>`);
+  const W7 = days.map(d => nm[d]).filter(Boolean); let cur = 0, best = 0, run = 0; N.forEach(n => { run = inW(n) ? run + 1 : 0; best = Math.max(best, run); }); cur = run;
+  const pl = v => v % 10 === 1 && v % 100 !== 11 ? 'ранок' : v % 10 >= 2 && v % 10 <= 4 && (v % 100 < 12 || v % 100 > 14) ? 'ранки' : 'ранків';
+  $('weekNote').textContent = `Зелене — у цілі. Підйом ${W7.filter(inW).length} з ${W7.length}, засинання ${W7.filter(inB).length} з ${W7.length}. ` + (cur >= 2 ? `Серія підйомів — ${cur} ${pl(cur)}, рекорд — ${best}.` : `Твій рекорд — ${best} ${pl(best)} поспіль.`);
+  // month by month: real values, shaded within each row from the worst month to the best
+  { const by = {}; N.forEach(n => (by[n.d.slice(0, 7)] ||= []).push(n)); const ks = Object.keys(by).filter(k => by[k].length >= 8), med = (k, f) => { const v = by[k].map(f).filter(v => v != null); return v.length >= 8 ? median(v) : null; };
+    const day = (k, f) => { const v = f(k); return v.length >= 8 ? v : null; }, cal = k => day(k, k => C.filter(x => x.d.startsWith(k)).map(x => x.cal)), hard = k => day(k, k => Object.values(LDS).filter(x => x.d.startsWith(k) && x.md != null).map(x => x.md + x.vg));
+    const R0 = v => String(Math.round(v)), rows = [
+      ['HRV, мс', k => med(k, n => n.hrv), R0, v => v], ['Пульс спокою', k => med(k, n => n.rhr), R0, v => -v], ['Readiness', k => med(k, n => n.rd), R0, v => v],
+      ['Сон', k => med(k, n => n.a), v => hmD(Math.round(v)), v => v], ['Заснув', k => med(k, n => n.b), v => hm(Math.round(v)), v => -Math.max(0, v - 390, 315 - v)], ['Встав', k => med(k, n => n.w), v => hm(Math.round(v)), v => -Math.max(0, v - 885, 855 - v)],
+      ['Ккал за день', k => { const v = cal(k); return v && median(v); }, R0, v => v], ['Високий пульс, хв', k => { const v = hard(k); return v && mean(v); }, R0, v => v]];
+    const tot = ks.map(() => []); let h = '<span></span>' + ks.map(k => `<span class="h">${MON[+k.slice(5) - 1]}</span>`).join('');
+    rows.forEach(([l, get, f, sc], ri) => { const v = ks.map(get), q = v.map(x => x == null ? null : sc(x)), ok = q.filter(x => x != null), lo = Math.min(...ok), hi = Math.max(...ok);
+      h += `<span class="rl">${l}</span>` + v.map((x, i) => { if (x == null) return '<span class="c" style="color:var(--mute)">–</span>'; const t = hi === lo ? .5 : (q[i] - lo) / (hi - lo); if (ri < 3) tot[i].push(t); return `<span class="c t" style="background:color-mix(in srgb,var(--rg) ${Math.round(t * 48)}%,var(--grid))">${f(x)}</span>`; }).join(''); });
+    $('mm').style.setProperty('--k', ks.length); $('mm').innerHTML = h;
+    const av = tot.map(a => a.length ? mean(a) : 0), bi = av.indexOf(Math.max(...av)); $('mmNote').textContent = `Найкраще відновлення було в ${['січні','лютому','березні','квітні','травні','червні','липні','серпні','вересні','жовтні','листопаді','грудні'][+ks[bi].slice(5) - 1]}. Що зеленіша клітинка, то кращий місяць у своєму рядку.`; }
+  // tab headlines: the finding, not the tab name
+  const a7 = (k, a, b) => { const v = N.slice(a, b).map(n => n[k]).filter(v => v != null); return v.length ? mean(v) : null; };
+  const s7 = a7('a', -7), s14 = a7('a', -14, -7), ds = Math.round(s7 - s14), B7 = median(N.slice(-7).map(n => n.b)), B14 = median(N.slice(-14, -7).map(n => n.b)), db = Math.round(B14 - B7);
+  $('slT').textContent = Math.abs(db) >= 15 ? `Відбій за тиждень змістився на ${durS(Math.abs(db))} ${db > 0 ? 'раніше' : 'пізніше'}` : `Спиш у середньому ${durS(Math.round(s7))}`;
+  $('slS').textContent = `За 7 ночей: засинання близько ${hm(Math.round(B7))}, сон ${durS(Math.round(s7))}${Math.abs(ds) >= 10 ? ` (${ds > 0 ? '+' : '−'}${durS(Math.abs(ds))})` : ''}.`;
+  const h7 = a7('hrv', -7), h14 = a7('hrv', -14, -7), r7 = a7('rhr', -7), r14 = a7('rhr', -14, -7), dh = Math.round(h7 - h14);
+  $('rcT').textContent = Math.abs(dh) >= 2 ? `HRV за тиждень ${dh > 0 ? 'виріс' : 'впав'} на ${Math.abs(dh)} мс` : 'HRV тримається на місці';
+  $('rcS').textContent = `У середньому ${Math.round(h7)} мс, пульс спокою ${Math.round(r7)} (тижнем раніше — ${Math.round(h14)} і ${Math.round(r14)}).`;
+  if (C.length > 14) { const w = C.slice(-7).map(x => x.cal), hit = w.filter(v => v >= 300).length, m = Math.round(mean(w)), m0 = Math.round(mean(C.slice(-14, -7).map(x => x.cal)));
+    $('acT').textContent = `Ціль руху взято ${hit} з 7 днів`; $('acS').textContent = `У середньому ${m} ккал на день, тижнем раніше — ${m0}.`; } }
+{ const V = ['today', 'sleep', 'recovery', 'activity'], route = () => { let h = location.hash.slice(1); if (h === 'load') h = 'activity'; if (!V.includes(h)) h = 'today'; V.forEach(v => { $('v-' + v).hidden = v !== h; }); document.querySelectorAll('.nav a').forEach(a => a.hash === '#' + h ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')); scrollTo(0, 0); };
+  addEventListener('hashchange', route); route(); }
+
+})();
+</script>
+</body>
+</html>
